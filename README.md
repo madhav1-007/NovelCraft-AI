@@ -1,95 +1,136 @@
 # NovelCraft AI — AI-Powered Novel Writing Workspace
 
-NovelCraft AI is a full-stack web application for planning and writing novels. Writers can register, create private books, draft chapters, manage a character cast, and request story suggestions from a Google Gemini model. The application stores working data in Supabase PostgreSQL and uses Supabase Auth for account and session management.
+NovelCraft AI is a full-stack web application that gives writers one workspace to plan novels, manage characters, write chapters, and request AI-assisted drafts. It uses **Flask** for server-side routes, **Supabase Auth and PostgreSQL** for accounts and persistent user data, and **GroqCloud** for AI text generation.
 
-## Problem Statement
+> **Live application:** Add your current Render service URL here (for example, `https://novelcraft-ai.onrender.com`).  
+> **GitHub repository:** https://github.com/madhav1-007/NovelCraft-AI
 
-Writers often keep story ideas, character details, chapters and draft prompts in separate tools. This makes it difficult to maintain continuity and organise a growing manuscript. NovelCraft AI brings these activities into a single authenticated workspace, with an AI co-writer available for optional creative assistance.
+## 1. Problem Statement
 
-## Objectives
+Writers often keep story ideas, character details, chapters, and draft prompts in separate tools. This can make it difficult to maintain character continuity and organise a growing manuscript. NovelCraft AI brings these activities into one authenticated writing workspace, with an AI co-writer available for optional creative assistance.
 
-- Provide a responsive and easy-to-use novel-writing workspace.
-- Allow users to register, sign in and manage a private collection of books.
-- Support chapter creation, editing and persistent storage.
-- Support character creation, reading, updating and deletion.
-- Integrate a server-side Gemini API for story assistance.
-- Store AI prompts and generated drafts in Supabase for later reference.
-- Enforce user-level data privacy with PostgreSQL Row Level Security (RLS).
+## 2. Objectives
 
-## Features
+- Provide a responsive workspace for planning and writing novels.
+- Allow users to register, sign in, and manage their own books.
+- Support chapter creation, editing, and persistent storage.
+- Support character creation, viewing, updating, searching, and deletion.
+- Use a server-side Groq API for story generation and writing assistance.
+- Save AI prompts and generated drafts in Supabase PostgreSQL.
+- Apply Supabase Row Level Security (RLS) so users can access only their own records.
 
-- **Authentication:** Supabase email/password registration, login, logout and password reset.
-- **Dashboard / bookshelf:** create books and view the user's saved collection and writing statistics.
-- **Writing desk:** create and edit chapters, search chapters, track word and character counts, use text-size/focus controls, and save to PostgreSQL.
-- **Character Forge:** create, search, view, update and delete characters associated with a book. Each character card has a “Write with AI” action that opens AI Story Studio with that character and its book selected.
-- **Connected character context:** AI Story Studio loads the selected book’s saved characters from Supabase. Writers can select or deselect cast members; their role, personality and background are added to the Gemini prompt as story canon to help keep dialogue and events consistent.
-- **Writing desk cast panel:** the manuscript editor shows characters belonging to the open book, lets writers insert a character name at the cursor, and opens AI Studio with a chosen character preselected.
-- **AI Story Studio:** generate synopses, chapter drafts, scenes, character concepts and rewrites with Gemini using the selected book and character context.
-- **AI History:** read previously saved prompts and AI responses.
-- **Responsive UI:** layouts adapt to desktop, tablet and mobile screen sizes.
+## 3. Project Features
 
-## Technology Stack
+- **User authentication:** registration, login, logout, password-reset flow, and Supabase session handling.
+- **Dashboard / bookshelf:** create and view novels and see writing statistics.
+- **Writing desk:** manage chapters, write and edit manuscript content, and save changes to the database.
+- **Character Forge:** create, search, edit, and delete characters associated with a novel.
+- **Character-to-AI connection:** select saved characters in AI Story Studio. Their names, roles, personalities, and backgrounds are supplied as story context to help the model maintain continuity.
+- **Writing-desk cast panel:** view characters for the current book and insert character names into the manuscript.
+- **AI Story Studio:** request synopses, scenes, chapter drafts, character concepts, and rewrites using the selected book and cast context.
+- **AI History:** review saved prompts and generated responses.
+- **Responsive design:** custom styling adapts the workspace to desktop and smaller screens.
+
+## 4. Technology Stack
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| Frontend | HTML5, CSS3, JavaScript | Screens, forms, navigation and browser-side data operations |
-| UI styling | Custom CSS, Google Fonts | Open Shelf theme, responsive layouts and motion |
-| Backend | Python 3, Flask | Application routes and protected AI-generation endpoint |
-| Database | Supabase PostgreSQL | Persistent user, book, chapter, character and AI-history data |
-| Authentication | Supabase Auth | Email/password identity, login and session tokens |
-| Database access | Supabase JavaScript SDK v2 and Python client | Browser and server communication with Supabase |
-| AI integration | Google Gemini API via `google-genai` | Text generation for writing assistance |
-| Configuration | `python-dotenv` | Server-side environment variables |
+| Frontend | HTML5, CSS3, JavaScript, Jinja templates | User interface, forms, navigation, and browser-side interactions |
+| Styling | Custom CSS and Google Fonts | NovelCraft Open Shelf theme and responsive layout |
+| Backend | Python 3 and Flask | Page routes and authenticated AI-generation endpoint |
+| Database | Supabase PostgreSQL | Persistent profiles, novels, chapters, characters, and AI history |
+| Authentication | Supabase Auth | User registration, login, and session tokens |
+| Browser database client | Supabase JavaScript SDK | Authenticated CRUD operations from the browser |
+| Server database client | Supabase Python client | Supabase client initialisation, token validation, and history insertion |
+| AI provider | GroqCloud API | AI text generation |
+| AI model | `openai/gpt-oss-20b` | Model used through Groq (configurable with `GROQ_MODEL`) |
+| Python packages | `groq`, `supabase`, `Flask`, `python-dotenv`, `gunicorn` | AI SDK, database access, web server, configuration, and deployment |
+| Hosting | Render | Hosted Flask web service |
 
-## Frontend Architecture and Technologies
+## 5. Frontend Architecture and Technologies
 
-The frontend is implemented with Jinja-rendered HTML templates, custom CSS and browser JavaScript. Supabase JS v2 is loaded by authenticated pages. The browser retrieves the current Supabase session and uses the session-bound client for authenticated CRUD operations. The publishable Supabase key is used only as a public client key; Row Level Security protects private records.
+The frontend uses Jinja-rendered HTML templates, custom CSS, and browser JavaScript. Authenticated pages use the Supabase JavaScript client to obtain the current session and perform user-scoped database operations. The Supabase publishable key in browser configuration is intended to be public; access to private rows is controlled by RLS policies.
 
-Main pages:
+Main templates:
 
 - `templates/index.html` — landing page
 - `templates/signup.html` — account registration
 - `templates/login.html` — login and password-reset request
-- `templates/reset-password.html` — password update after email recovery
-- `templates/dashboard.html` — bookshelf and book creation
-- `templates/editor.html` — chapter editor
-- `templates/characters.html` — character management
-- `templates/ai-studio.html` — AI writing tool
+- `templates/reset-password.html` — password update flow
+- `templates/dashboard.html` — bookshelf and novel creation
+- `templates/editor.html` — manuscript / chapter editor
+- `templates/characters.html` — Character Forge
+- `templates/ai-studio.html` — AI Story Studio
 - `templates/ai-history.html` — saved AI generations
 
-## Backend Architecture and Technologies
+## 6. Backend Architecture and Technologies
 
-Flask serves the HTML templates and provides JSON endpoints. The `/api/ai/generate` endpoint receives the prompt, action type, optional book ID and Supabase access token. It verifies the token with Supabase Auth before calling Gemini. The generated output is returned to the browser and saved to `ai_history` using the user's JWT, allowing Supabase RLS to remain active.
+Flask serves the pages and exposes JSON endpoints. The `/api/ai/generate` endpoint:
 
-The backend does not store user passwords. Authentication is handled by Supabase Auth. Book, chapter and character CRUD operations are sent to Supabase from the authenticated browser client. For AI generation, the browser loads characters filtered by the selected `novel_id` under RLS, then sends the selected character profiles as context in the authenticated generation request. A direct “Write with AI” link passes `novel_id` and `character_id` so the AI Studio can preselect the intended story and character.
+1. Receives the writer's prompt, action type, optional novel ID, and Supabase access token.
+2. Validates the signed-in user through Supabase Auth.
+3. Calls Groq from the Flask server using the `groq` Python SDK and the model configured by `GROQ_MODEL`.
+4. Returns the generated text and model information to the browser.
+5. Saves the prompt and response to `ai_history` using the user's JWT so the database RLS policies remain in effect.
 
-## Supabase Database Integration
+Book, chapter, and character CRUD operations are performed through the authenticated browser Supabase client. For AI writing, the AI Studio loads characters for the selected novel; the selected cast information is included in the prompt sent to Flask.
 
-The connected project URL is configured in `static/supabase-config.js`. The file contains a Supabase **publishable** key intended for browser use. The server reads `SUPABASE_URL` and `SUPABASE_KEY` from `.env`; `SUPABASE_KEY` is prefilled with the same project's public publishable key. Never use a `service_role` or secret key in browser JavaScript.
+## 7. Supabase Database Integration
 
-### Database tables
+Supabase PostgreSQL is the online database. Supabase Auth manages user identities and sessions. The browser uses the project's publishable key with the signed-in session; the Flask server reads `SUPABASE_URL` and `SUPABASE_KEY` from environment variables.
 
-| Table | Important columns | Purpose |
+**Never put a Supabase secret/service-role key in browser code or GitHub.** The server configuration for this project should use the publishable/anon key unless you have deliberately designed and secured a separate administrative workflow.
+
+### 7.1 Database tables
+
+| Table | Main columns | Purpose |
 |---|---|---|
-| `profiles` | `id`, `username`, `email`, `created_at` | Profile row created from Supabase Auth registration |
-| `novels` | `id`, `user_id`, `title`, `genre`, `description`, `synopsis`, `status`, `created_at` | User-owned books |
-| `chapters` | `id`, `novel_id`, `chapter_number`, `title`, `content`, `created_at`, `updated_at` | Chapters belonging to a book |
-| `characters` | `id`, `novel_id`, `name`, `role`, `personality`, `background`, `created_at` | Character profiles belonging to a book |
-| `ai_history` | `id`, `user_id`, `novel_id`, `prompt`, `response`, `action_type`, `created_at` | Saved AI prompts and outputs |
+| `profiles` | `id`, `username`, `email`, `created_at` | Profile associated with a Supabase Auth user |
+| `novels` | `id`, `user_id`, `title`, `genre`, `description`, `synopsis`, `status`, `created_at` | Books owned by users |
+| `chapters` | `id`, `novel_id`, `chapter_number`, `title`, `content`, `created_at`, `updated_at` | Chapters belonging to a novel |
+| `characters` | `id`, `novel_id`, `name`, `role`, `personality`, `background`, `created_at` | Character profiles belonging to a novel |
+| `ai_history` | `id`, `user_id`, `novel_id`, `prompt`, `response`, `action_type`, `created_at` | Saved AI prompts and generated outputs |
 
-Run [`supabase/schema.sql`](supabase/schema.sql) in Supabase Dashboard → SQL Editor. It creates the tables, indexes, profile trigger, update timestamp trigger, RLS policies and grants. Keep RLS enabled. Chapters and characters inherit access through their parent novel; a user can only read or modify records belonging to their own books.
+### 7.2 Schema setup
 
-## Authentication and Authorization
+The database schema is stored at `supabase/schema.sql`. It defines the tables, indexes, profile-creation trigger, chapter update timestamp trigger, grants, and RLS policies. If setting up a new Supabase project, review the SQL and run it in **Supabase Dashboard → SQL Editor**.
+
+The schema enables RLS on all five tables. Policies restrict profiles and novels to their owner. Chapter and character policies verify ownership through the parent novel. AI-history policies restrict records to the authenticated user and check ownership of any linked novel.
+
+### 7.3 Supabase verification checklist
+
+In Supabase Dashboard → **Table Editor**, confirm that `profiles`, `novels`, `chapters`, `characters`, and `ai_history` exist. Create or update a test novel, chapter, character, and AI generation through the live application; refresh the tables and confirm that the records persist.
+
+Run the following read-only checks in **SQL Editor** to inspect table existence and RLS configuration:
+
+```sql
+-- Check that the five expected public tables exist and RLS is enabled.
+select tablename, rowsecurity
+from pg_tables
+where schemaname = 'public'
+  and tablename in ('profiles', 'novels', 'chapters', 'characters', 'ai_history')
+order by tablename;
+
+-- Inspect the policies configured on those tables.
+select tablename, policyname, cmd, roles
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('profiles', 'novels', 'chapters', 'characters', 'ai_history')
+order by tablename, policyname;
+```
+
+**RLS test note:** SQL Editor runs with a privileged database role and is not a proof that an ordinary signed-in user is restricted. Verify user isolation through the application using two separate test accounts: Account B must not see or modify Account A's novels, chapters, characters, or AI history, and vice versa. Supabase explains that table owners and roles with `BYPASSRLS` are not subject to RLS policies: https://supabase.com/docs/guides/database/tables.
+
+## 8. Authentication and Authorization
 
 - Registration and login use Supabase Auth email/password methods.
-- The signup page stores the entered username in Auth user metadata.
-- A database trigger creates the corresponding `profiles` row.
-- Authenticated pages check for a valid current session and redirect unauthenticated users to `/login`.
-- RLS uses `auth.uid()` to scope profiles, novels and AI history to the signed-in user.
-- Chapter and character policies check ownership of the related novel.
-- The AI endpoint validates the supplied access token before generating or saving content.
+- Signup metadata is used to populate the profile row through a database trigger.
+- Authenticated pages check the current session and redirect unauthenticated visitors to login.
+- RLS uses `auth.uid()` to restrict access to a user's own profile and novels.
+- Chapter and character policies check ownership through the related novel.
+- The AI-generation endpoint validates the supplied Supabase access token before calling Groq and saving AI history.
 
-## API Endpoints
+## 9. API Endpoints and Documentation
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -97,41 +138,47 @@ Run [`supabase/schema.sql`](supabase/schema.sql) in Supabase Dashboard → SQL E
 | GET | `/signup` | Registration page |
 | GET | `/login` | Login page |
 | GET | `/reset-password` | Password update page |
-| GET | `/dashboard` | Authenticated bookshelf UI |
-| GET | `/editor?id=<novel_uuid>` | Writing desk for a selected book |
+| GET | `/dashboard` | Authenticated bookshelf |
+| GET | `/editor?id=<novel_uuid>` | Writing desk for a selected novel |
 | GET | `/characters` | Character Forge |
 | GET | `/ai-studio` | AI Story Studio |
-| GET | `/ai-history` | Saved AI-generation history |
+| GET | `/ai-history` | Saved AI history |
 | GET | `/api/health` | Flask health check |
-| POST | `/api/ai/generate` | Authenticated Gemini text generation and history saving |
-| GET | `/api/test-db` | Checks that the backend can initialise the Supabase client |
+| GET | `/api/test-db` | Checks whether the backend can initialise the Supabase client |
+| POST | `/api/ai/generate` | Validates the user, requests Groq generation, and saves AI history |
 
-### AI endpoint request example
+### AI generation request
+
+Send a JSON body and include the signed-in user's Supabase access token in the `Authorization` header:
+
+```http
+POST /api/ai/generate
+Content-Type: application/json
+Authorization: Bearer <supabase_access_token>
+```
 
 ```json
 {
   "prompt": "Write an opening scene for a fantasy novel set in a floating city.",
   "action_type": "scene",
-  "novel_id": "optional-book-uuid"
+  "novel_id": "optional-novel-uuid"
 }
 ```
 
-Send the signed-in user's Supabase access token in the HTTP `Authorization: Bearer <access_token>` header. The response contains `generated_text`, `model` and `history_saved`. The `prompt` field may include the selected book title, selected character profiles and character-consistency guidance in addition to the writer’s request.
+A successful response includes `status`, `provider`, `model`, `generated_text`, and `history_saved`. The prompt can contain selected novel and character details assembled by the frontend. Do not place an API key in this request; the Groq key stays on the server.
 
-## AI Integration Details
+## 10. AI Integration Details
 
-- **Provider:** Google AI / Gemini API.
-- **SDK:** `google-genai` Python package.
-- **Default model configured:** `gemini-3.5-flash-lite` (overridable with `GEMINI_MODEL`).
-- **Integration type:** online AI API, called from the Flask backend.
-- **API documentation:** [Gemini API documentation](https://ai.google.dev/gemini-api/docs) and [Python SDK quickstart](https://ai.google.dev/gemini-api/docs/quickstart?lang=python).
-- **API key storage:** `GEMINI_API_KEY` is held in the server `.env` file only. It is not sent to the browser or committed to GitHub.
+- **Provider:** GroqCloud.
+- **Model ID:** `openai/gpt-oss-20b` (configurable through `GROQ_MODEL`). This is the model identifier used with Groq's API; the application sends requests to Groq, not to the OpenAI API.
+- **API style:** Groq Chat Completions API through the official Groq Python SDK.
+- **Model documentation:** https://console.groq.com/docs/models
+- **Quickstart:** https://console.groq.com/docs/quickstart
+- **Rate limits:** https://console.groq.com/docs/rate-limits
+- **Authentication:** the `GROQ_API_KEY` is stored only in the Flask server's `.env` file locally or in Render environment variables after deployment.
+- **Free-tier note:** availability and request/token limits depend on the active Groq plan and model. Check the Groq console for the current limits; free usage is not unlimited.
 
-Sample input: `Write a short opening scene for a fantasy novel about a lighthouse that predicts storms.`
-
-Sample output shape: generated prose returned in the `generated_text` field. Exact generated text changes with the prompt and model version.
-
-## Project Folder Structure
+## 11. Project Folder Structure
 
 ```text
 NovelCraft_AI_Dreamlike/
@@ -144,6 +191,14 @@ NovelCraft_AI_Dreamlike/
 ├── .gitignore
 ├── supabase/
 │   └── schema.sql
+├── screenshots/
+│   ├── 01-home.png
+│   ├── 02-login.png
+│   ├── 03-dashboard.png
+│   ├── 04-writing-desk.png
+│   ├── 05-character-forge.png
+│   ├── 06-ai-studio.png
+│   └── 07-ai-history.png
 ├── static/
 │   ├── style.css
 │   ├── supabase-config.js
@@ -160,87 +215,135 @@ NovelCraft_AI_Dreamlike/
     └── ai-history.html
 ```
 
-## Installation and Setup Instructions (Windows / VS Code)
+## 12. Installation and Setup Instructions
 
-1. Install Python 3.10 or newer.
-2. Extract the project ZIP and open the `NovelCraft_AI_Dreamlike` folder in VS Code.
-3. Copy `.env.example` to `.env`.
-4. The `.env.example` already includes the linked Supabase project URL and its public publishable key. Add your own `GEMINI_API_KEY` and change the Supabase values only when switching projects.
-5. In Supabase Dashboard → SQL Editor, run `supabase/schema.sql` once.
-6. In the VS Code terminal run:
+### Prerequisites
+
+- Python 3.10 or newer
+- Git
+- A Supabase project
+- A GroqCloud account and API key
+
+### Run locally on Windows
+
+1. Clone the repository and open the project folder (`NovelCraft_AI_Dreamlike`) in VS Code.
+2. Create a virtual environment:
 
 ```powershell
-py -m venv venv
-..\venv\Scripts\Activate.ps1
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+3. Install dependencies:
+
+```powershell
 python -m pip install -r requirements.txt
+```
+
+4. Copy `.env.example` to `.env` and fill in your own credentials. Do not commit `.env`.
+5. If using a new Supabase project, run `supabase/schema.sql` in Supabase SQL Editor.
+6. Start Flask:
+
+```powershell
 python app.py
 ```
 
-7. Open `http://127.0.0.1:5000` in a browser, register, and sign in. If email confirmation is enabled, verify the registration email first.
-8. Create a book on the Dashboard before adding chapters or characters. Open AI Story Studio after adding the Gemini key to `.env`.
-9. In Character Forge, save characters against a book. Use “Write with AI” on a character card, or open AI Studio and choose the book and cast members to include in story generation. In the editor, use the Story cast panel to insert character names or open AI Studio with a character preselected.
+7. Open `http://127.0.0.1:5000`, register, and sign in. If email confirmation is enabled, complete the confirmation flow.
+8. Create a novel before creating chapters or characters. Use Character Forge to save characters, then select them in AI Story Studio to add their details to the generation prompt.
 
-If PowerShell blocks virtual-environment activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal and activate again.
+If PowerShell blocks activation, run this once in the current terminal and activate again:
 
-## Environment Variables Configuration
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+## 13. Environment Variables Configuration
 
 | Variable | Required | Description |
 |---|---|---|
 | `SUPABASE_URL` | Yes | Supabase project URL |
-| `SUPABASE_KEY` | Yes | Supabase publishable/anon key for server-side client initialisation |
-| `GEMINI_API_KEY` | For AI features | Google AI Studio API key |
-| `GEMINI_MODEL` | No | Model ID; defaults to `gemini-3.5-flash-lite` |
-| `FLASK_DEBUG` | No | Flask debug mode; use `false` outside local development |
-| `PORT` | No | Flask port; defaults to `5000` |
+| `SUPABASE_KEY` | Yes | Supabase publishable/anon key used by the server-side Supabase client |
+| `GROQ_API_KEY` | For AI features | Secret GroqCloud API key; server-side only |
+| `GROQ_MODEL` | No | Groq model ID; defaults to `openai/gpt-oss-20b` |
+| `FLASK_DEBUG` | No | Set to `false` in production |
+| `PORT` | No | Port; defaults to `5000` locally and is supplied by Render when deployed |
 
-Do not commit `.env`. Do not publish Gemini credentials or Supabase secret/service-role keys. The included `.gitignore` excludes `.env` and Python virtual environments.
+Never commit `.env`, Groq API keys, database passwords, or Supabase secret/service-role keys. The `.gitignore` file should exclude `.env`, virtual environments, and Python cache folders.
 
-## Application Screenshots
+## 14. Application Screenshots
 
-Add screenshots of the running pages here before your final capstone submission. Suggested screenshots:
+The following images are stored in the repository's `screenshots/` folder. They should be captured from the running application.
 
-1. Landing page
-2. Signup and login
-3. Dashboard with books loaded from Supabase
-4. Writing desk with a saved chapter
-5. Character Forge with saved character cards
-6. AI Story Studio showing a generated response
-7. AI History with a saved generation
+### Home Page
+![NovelCraft AI Home](screenshots/01-home.png)
 
-The ZIP includes decorative book/character image assets in `static/images/`; capture screenshots from the running application rather than using only design mockups.
+### Login Page
+![NovelCraft AI Login](screenshots/02-login.png)
 
-## Deployment Details
+### Dashboard
+![NovelCraft AI Dashboard](screenshots/03-dashboard.png)
 
-The included Flask command is intended for local development. For deployment, use a production WSGI server (for example, Gunicorn), configure environment variables through the hosting provider, enable HTTPS, configure Supabase Auth site and redirect URLs for the deployed domain, and retest email confirmation, password reset, RLS, CRUD and AI generation. No hosted deployment URL is included in this ZIP.
+### Writing Desk
+![NovelCraft AI Writing Desk](screenshots/04-writing-desk.png)
 
-## Testing Checklist
+### Character Forge
+![NovelCraft AI Character Forge](screenshots/05-character-forge.png)
 
-- [ ] Register a new user and confirm the profile trigger creates a profile row.
+### AI Story Studio
+![NovelCraft AI Story Studio](screenshots/06-ai-studio.png)
+
+### AI History
+![NovelCraft AI History](screenshots/07-ai-history.png)
+
+## 15. Deployment Details
+
+The application is deployed as a Flask web service on Render. The production start command is:
+
+```bash
+gunicorn app:app --bind 0.0.0.0:$PORT
+```
+
+Set the required environment variables in Render's Environment settings (`SUPABASE_URL`, `SUPABASE_KEY`, `GROQ_API_KEY`, and `GROQ_MODEL`). Set `FLASK_DEBUG=false` in production. Do not upload a local `.env` file to Render or GitHub; enter secrets directly in Render's Environment settings.
+
+**Live URL:** Add the exact public `https://...onrender.com` URL shown on the Render service overview page.  
+After deployment, configure the same URL in Supabase Authentication → URL Configuration (Site URL and allowed redirect URLs), then test registration, login, password reset, CRUD, AI generation, AI History, and RLS using separate accounts.
+
+## 16. Testing Checklist
+
+- [ ] Register a test user and confirm the profile trigger creates a profile row.
 - [ ] Sign in and sign out.
-- [ ] Request password reset and update the password from the email link.
-- [ ] Create a novel and verify it persists after refresh.
-- [ ] Create and update chapters and verify the database rows.
-- [ ] Create, edit and delete characters and verify the database rows.
-- [ ] Generate AI content and verify the history entry is saved.
-- [ ] Confirm one user cannot access another user's data.
-- [ ] Test the responsive layout at desktop and mobile widths.
+- [ ] Test password reset.
+- [ ] Create a novel and verify it remains after refresh.
+- [ ] Create and update chapters and verify persistence.
+- [ ] Create, edit, and delete characters and verify persistence.
+- [ ] Select saved characters in AI Studio and confirm their details influence the generated story.
+- [ ] Generate AI content and confirm the AI-history row is saved.
+- [ ] Verify RLS is enabled and policies exist on the five application tables.
+- [ ] Use two separate test accounts to verify that neither can access the other's private records.
+- [ ] Test the public Render deployment as well as localhost.
+- [ ] Check the layout at desktop and mobile widths.
 
-## Future Enhancements
+## 17. Future Enhancements
 
-- Autosave and version history for chapters.
+- Autosave and chapter version history.
 - Rich-text editing and manuscript export to PDF/DOCX.
-- Character relationship maps and world-building notes.
-- AI suggestions based on selected text and book context.
-- Collaborative writing and production hosting.
+- Character relationship maps and richer world-building notes.
+- AI suggestions based on selected manuscript text.
+- Collaborative writing and team workspaces.
 
-## References
+## 18. References and Documentation
 
 - [Supabase Documentation](https://supabase.com/docs)
-- [Supabase Auth Documentation](https://supabase.com/docs/guides/auth)
+- [Supabase Auth](https://supabase.com/docs/guides/auth)
 - [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Gemini API Documentation](https://ai.google.dev/gemini-api/docs)
-- [Google Gen AI Python SDK](https://github.com/googleapis/python-genai)
+- [Supabase Tables](https://supabase.com/docs/guides/database/tables)
+- [Groq API Quickstart](https://console.groq.com/docs/quickstart)
+- [Groq Supported Models](https://console.groq.com/docs/models)
+- [Groq Rate Limits](https://console.groq.com/docs/rate-limits)
+- [Groq Python SDK](https://github.com/groq/groq-python)
 - [Flask Documentation](https://flask.palletsprojects.com/)
+- [Render Documentation](https://render.com/docs)
 
 ---
 
