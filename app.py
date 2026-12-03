@@ -1,9 +1,13 @@
 import os
+from pathlib import Path
 from flask import Flask, jsonify, render_template, request
 from dotenv import load_dotenv
 
-# Load this project's .env before importing modules that read its settings.
-load_dotenv(override=True)
+# Load environment variables from this project's folder
+BASE_DIR = Path(__file__).resolve().parent
+ENV_FILE = BASE_DIR / ".env"
+
+load_dotenv(dotenv_path=ENV_FILE, override=True)
 
 from supabase_client import get_supabase
 
