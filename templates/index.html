@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2d1bd5">
+  <meta name="description" content="Plan characters, draft chapters and write your next novel with NovelCraft AI.">
+  <title>NovelCraft AI | Write the book only you can write</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="landing-body">
+  <header class="navbar" id="home">
+    <a class="logo" href="/" aria-label="NovelCraft AI home">NovelCraft AI</a>
+    <nav aria-label="Main navigation">
+      <a href="#home">Home</a>
+      <a href="#features">Features</a>
+      <a href="#about">About</a>
+    </nav>
+    <div class="nav-buttons">
+      <a href="/login" class="login-btn">Log in</a>
+      <a href="/signup" class="signup-btn">Sign up</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow">Your story starts here</p>
+        <h1 id="heroTitle">Write the book only<br><span>you</span> can write</h1>
+        <p class="hero-text">Plan characters, draft chapters and get unstuck with an AI writing partner.</p>
+        <a href="/signup" class="main-btn">Start writing</a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-book hero-book-back hero-book-pink"></div>
+        <div class="hero-book hero-book-back hero-book-mint"></div>
+        <div class="hero-book hero-book-front"><span></span></div>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="features-heading">
+        <p class="eyebrow-gold">MADE FOR STORYTELLERS</p>
+        <h2>Everything your story needs, in one place.</h2>
+        <p>From the first idea to the final chapter, keep your creative world organised.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card"><span class="feature-number">01</span><h3>Your bookshelf</h3><p>Keep every novel, draft and chapter together in your private writing space.</p></article>
+        <article class="feature-card"><span class="feature-number">02</span><h3>Character Forge</h3><p>Build memorable characters with detailed personalities, roles and backstories.</p></article>
+        <article class="feature-card"><span class="feature-number">03</span><h3>AI Story Studio</h3><p>Find ideas, shape scenes and move past writer’s block with your AI co-writer.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer id="about"><strong>NovelCraft AI</strong><p>Your story. Your world. Your words.</p></footer>
+</body>
+</html>

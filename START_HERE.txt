@@ -1,0 +1,25 @@
+NOVELCRAFT AI — OPEN SHELF EDITION
+
+1. Keep your current project folder as a backup.
+2. Extract this ZIP and open the NovelCraft_AI_Dreamlike folder in VS Code.
+3. Copy .env.example to a new file named .env.
+4. In .env, add your own Google Gemini API key. The Supabase URL is already set to the connected project. Replace SUPABASE_KEY with that project's publishable key if it has changed. Use a publishable/anon key only; never use a service_role or secret key in browser code.
+5. Open Supabase Dashboard > SQL Editor, paste and run supabase/schema.sql once. This creates the required tables, profile trigger, indexes and Row Level Security policies.
+6. In VS Code terminal run:
+
+   py -m venv venv
+   .\venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+   python app.py
+
+7. Open http://127.0.0.1:5000 in Chrome. Sign up, verify your email if required, then log in.
+8. Create a book first. Then write chapters, add characters and use AI Story Studio.
+9. To use your cast in AI writing, open Character Forge and click “Write with AI” on a character card, or select characters in the Story Cast panel inside AI Story Studio. In the manuscript editor, use the Story cast panel to insert a character name at the cursor.
+
+The app uses Supabase Auth + PostgreSQL online. No local database is used. The Gemini key stays on the Flask server in .env and must not be committed to GitHub.
+
+CHARACTER FORGE CONNECTION
+- Characters are saved per book in Supabase.
+- In Character Forge, click “Write with AI” on a character card to open AI Story Studio with that book and character selected.
+- In AI Story Studio, choose a book and select/deselect the saved characters to include as story canon in the Gemini prompt.
+- In the manuscript editor, use the Story cast panel to insert a character name at the cursor or open AI Studio with that character selected.

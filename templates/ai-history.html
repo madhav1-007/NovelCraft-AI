@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI History | NovelCraft AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="{{ url_for('static', filename='supabase-config.js') }}"></script>
+</head>
+<body class="assistant-body">
+  <div class="assistant-app history-app">
+    <aside class="assistant-sidebar">
+      <a class="workspace-brand" href="/dashboard"><span class="brand-glyph">✦</span><span>NOVELCRAFT <i>AI</i></span></a>
+      <a href="/ai-studio" class="assistant-new-chat">＋ <span>Start a new session</span></a>
+      <div class="assistant-nav-label">YOUR WORKSPACE</div>
+      <nav class="assistant-nav"><a href="/dashboard">▦ <span>Overview</span></a><a href="/characters">♙ <span>Cast &amp; World</span></a><a href="/ai-studio">✧ <span>AI Co-writer</span></a><a class="active" href="/ai-history">◷ <span>AI History</span></a></nav>
+      <div class="assistant-sidebar-bottom"><div class="assistant-plan-mark">◷</div><strong>Your creative archive</strong><p>Prompts and generated drafts are kept together for later reference.</p></div>
+    </aside>
+    <main class="assistant-main history-main">
+      <header class="assistant-topbar"><div><p class="eyebrow-gold">YOUR CREATIVE JOURNEY</p><h1>AI History</h1><p class="history-subtitle">Previous prompts and drafts from your writing sessions.</p></div><a href="/ai-studio" class="gold-button">Open AI assistant <span>↗</span></a></header>
+      <section id="historyList" class="history-list redesigned-history"><div class="empty-history">Loading your saved generations…</div></section>
+    </main>
+  </div>
+<script>
+async function loadHistory() {
+  const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError || !session) { location.href = "/login"; return; }
+  const list = document.getElementById("historyList");
+  const { data, error } = await supabaseClient.from("ai_history").select("id,prompt,response,action_type,created_at,novel_id").order("created_at", {ascending:false}).limit(50);
+  if (error) { list.textContent = error.message; return; }
+  list.innerHTML = "";
+  if (!data || !data.length) { list.innerHTML = '<div class="empty-history"><span>✧</span><strong>Your archive is quiet for now.</strong><p>Visit AI Story Studio to create your first draft.</p><a class="gold-button" href="/ai-studio">Start writing <span>→</span></a></div>'; return; }
+  data.forEach((item, index) => {
+    const card = document.createElement("article"); card.className = "history-entry";
+    const top = document.createElement("div"); top.className = "history-entry-top";
+    const kind = document.createElement("span"); kind.className = "history-type-pill"; kind.textContent = (item.action_type || "AI generation").replaceAll("_", " ");
+    const date = document.createElement("time"); date.textContent = new Date(item.created_at).toLocaleString(); top.append(kind, date);
+    const promptLabel = document.createElement("p"); promptLabel.className = "history-label"; promptLabel.textContent = "YOUR PROMPT";
+    const prompt = document.createElement("p"); prompt.className = "history-prompt"; prompt.textContent = item.prompt;
+    const responseLabel = document.createElement("p"); responseLabel.className = "history-label response-label"; responseLabel.textContent = "GENERATED DRAFT";
+    const output = document.createElement("div"); output.className = "history-output"; output.textContent = item.response;
+    const copy = document.createElement("button"); copy.className = "outline-gold-button history-copy"; copy.type = "button"; copy.textContent = "Copy draft"; copy.addEventListener("click", async () => { await navigator.clipboard.writeText(item.response); copy.textContent = "Copied ✓"; });
+    card.append(top, promptLabel, prompt, responseLabel, output, copy); list.appendChild(card);
+  });
+}
+loadHistory();
+</script>
+</body>
+</html>

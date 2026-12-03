@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workspace | NovelCraft AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="{{ url_for('static', filename='supabase-config.js') }}"></script>
+</head>
+<body class="workspace-body">
+  <div class="dashboard-workspace">
+    <aside class="workspace-rail">
+      <a class="workspace-brand" href="/" aria-label="NovelCraft AI home">
+        <span class="brand-glyph">✦</span><span>NOVELCRAFT <i>AI</i></span>
+      </a>
+
+      <div class="rail-label">WORKSPACE</div>
+      <nav class="rail-nav" aria-label="Main navigation">
+        <a class="rail-link is-active" href="/dashboard"><span>▦</span> Overview</a>
+        <a class="rail-link" id="myBooksLink" href="#library"><span>▤</span> My Books</a>
+        <a class="rail-link" href="/characters"><span>♙</span> Cast &amp; World</a>
+        <a class="rail-link" href="/ai-studio"><span>✧</span> AI Assistant</a>
+        <a class="rail-link" href="/ai-history"><span>◷</span> AI History</a>
+      </nav>
+
+      <div class="rail-current-book">
+        <div class="rail-label">CURRENT PROJECT</div>
+        <div class="mini-book-mark">✦</div>
+        <strong id="railBookTitle">No book selected</strong>
+        <span id="railBookMeta">Your next story starts here</span>
+        <a href="#library" id="browseLibraryLink" class="rail-text-link">Browse library <span>→</span></a>
+      </div>
+
+      <div class="rail-bottom">
+        <div class="profile-chip"><span class="profile-avatar" id="userInitials">N</span><span class="profile-copy"><strong>Signed in as</strong><small id="userEmail">Loading profile…</small></span></div>
+        <button id="logoutButton" class="rail-logout" type="button">Sign out ↗</button>
+      </div>
+    </aside>
+
+    <div class="dashboard-main-area">
+      <header class="workspace-topbar">
+        <div class="crumbs"><span>Projects</span><b>›</b><strong id="topbarBookTitle">Your library</strong><b>›</b><span>Overview</span></div>
+        <nav class="top-tabs" aria-label="Project navigation">
+          <a class="active" href="/dashboard">Overview</a>
+          <a id="topManuscriptLink" href="#library">Manuscript</a>
+          <a href="/characters">Cast &amp; World</a>
+          <a href="/ai-studio">AI Studio</a>
+        </nav>
+        <div class="topbar-actions">
+          <span class="topbar-wordmark">NOVELCRAFT <b>✦</b></span>
+          <span class="topbar-user" id="topbarInitial">N</span>
+        </div>
+      </header>
+
+      <main class="dashboard-columns">
+        <section class="dashboard-main-column">
+          <div class="page-intro-row">
+            <div>
+              <p class="eyebrow-gold">YOUR COLLECTION</p>
+              <h1>Your shelf<span>.</span></h1>
+              <p class="intro-subtitle">Pick up a story where you left it.</p>
+            </div>
+            <button class="gold-button" id="createNovelButton" type="button"><span>＋</span> New book</button>
+          </div>
+
+          <div class="stat-strip" aria-label="Workspace statistics">
+            <div class="stat-item"><span class="stat-icon">▤</span><span><small>BOOKS</small><strong id="novelCount">0</strong></span></div>
+            <div class="stat-item"><span class="stat-icon">≡</span><span><small>CHAPTERS</small><strong id="chapterCount">0</strong></span></div>
+            <div class="stat-item"><span class="stat-icon">♙</span><span><small>CHARACTERS</small><strong id="characterCount">0</strong></span></div>
+            <div class="stat-item status-stat"><span class="status-dot"></span><span><small>WORKSPACE</small><strong>Private &amp; synced</strong></span></div>
+          </div>
+
+          <section class="continue-panel" aria-labelledby="continueTitle">
+            <div class="continue-copy">
+              <p class="eyebrow-gold">PICK UP WHERE YOU LEFT OFF</p>
+              <h2 id="continueTitle">Your next chapter is waiting.</h2>
+              <p class="continue-book-title" id="continueBookTitle">Create your first book to begin.</p>
+              <p class="continue-chapter" id="continueChapterTitle">Your manuscript will appear here.</p>
+              <p class="continue-excerpt" id="continueExcerpt">Your writing desk keeps your books, chapters, and creative notes together.</p>
+              <div class="continue-actions">
+                <a class="gold-button small" id="continueWritingButton" href="#library">Open manuscript <span>→</span></a>
+                <a class="quiet-button" href="/ai-studio">Ask your co-writer</a>
+              </div>
+            </div>
+            <div class="continue-art" aria-hidden="true">
+              <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+              <div class="art-sigil">✦</div>
+              <div class="art-caption">THE ART OF<br>IMAGINED WORLDS</div>
+            </div>
+          </section>
+
+          <section class="library-section" id="library" tabindex="-1">
+            <div class="section-title-row">
+              <div><p class="eyebrow-gold">YOUR COLLECTION</p><h2>Bookshelf</h2></div>
+              <span class="section-note">Select a book to open its manuscript</span>
+            </div>
+            <div id="novelList" class="bookshelf-grid"><div class="empty-library">Loading your books…</div></div>
+          </section>
+
+          <section id="createNovelSection" class="create-book-panel" hidden>
+            <div class="create-panel-heading"><div><p class="eyebrow-gold">A NEW WORLD BEGINS</p><h2>Create a book</h2></div><button id="cancelNovelButton" class="icon-close" type="button" aria-label="Close form">×</button></div>
+            <form id="novelForm" class="book-form-grid">
+              <label>Book title<input type="text" id="novelTitle" placeholder="e.g. The Lost Kingdom" required></label>
+              <label>Genre<select id="novelGenre" required><option value="">Choose a genre</option><option>Fantasy</option><option>Romance</option><option>Mystery</option><option>Science Fiction</option><option>Thriller</option><option>Adventure</option><option>Drama</option><option>Horror</option></select></label>
+              <label class="form-wide">Story premise<textarea id="novelDescription" rows="3" placeholder="A few lines about the world, conflict, or central idea…"></textarea></label>
+              <div class="form-actions"><button type="submit" class="gold-button">Create book <span>✦</span></button><p id="novelMessage" class="inline-message" aria-live="polite"></p></div>
+            </form>
+          </section>
+        </section>
+
+        <aside class="dashboard-inspector">
+          <div class="inspector-heading"><span>BOOK PREVIEW</span><button type="button" class="dots-button" aria-label="Book preview options">···</button></div>
+          <div class="cover-stage">
+            <div class="book-cover" id="dashboardBookCover">
+              <div class="cover-topline">A NOVEL BY YOU</div><div class="cover-ornament">✦</div>
+              <div class="cover-title" id="bookCoverTitle">YOUR<br>STORY</div>
+              <div class="cover-rule"></div><div class="cover-genre" id="bookCoverGenre">A WORLD TO DISCOVER</div>
+            </div>
+          </div>
+          <div class="cover-caption"><span id="inspectorBookTitle">No book selected</span><small id="inspectorBookGenre">Your bookshelf is ready</small></div>
+          <div class="inspector-divider"></div>
+          <div class="book-details-title">Book details <span>✦</span></div>
+          <dl class="book-details-list">
+            <div><dt>Title</dt><dd id="detailTitle">—</dd></div>
+            <div><dt>Genre</dt><dd id="detailGenre">—</dd></div>
+            <div><dt>Chapters</dt><dd id="detailChapters">0</dd></div>
+            <div><dt>Words</dt><dd id="detailWords">0</dd></div>
+            <div><dt>Status</dt><dd><span class="status-pill">In progress</span></dd></div>
+          </dl>
+          <div class="inspector-divider"></div>
+          <div class="recent-panel-heading"><span>RECENT CHAPTERS</span><span class="tiny-gold">✦</span></div>
+          <div id="recentChapterList" class="recent-chapter-list"><p class="muted-note">Your recent chapters will appear here.</p></div>
+          <a id="inspectorOpenBook" class="inspector-link" href="#library">Open manuscript <span>→</span></a>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+<script>
+let activeNovel = null;
+const novelList = document.getElementById("novelList");
+const recentChapterList = document.getElementById("recentChapterList");
+
+function setText(id, value) { document.getElementById(id).textContent = value ?? ""; }
+function wordCount(text) { return (text || "").trim().split(/\s+/).filter(Boolean).length; }
+
+function selectNovel(novel) {
+  activeNovel = novel;
+  const title = novel?.title || "Your library";
+  const genre = novel?.genre || "Unclassified";
+  setText("topbarBookTitle", title);
+  setText("railBookTitle", title);
+  setText("railBookMeta", genre);
+  setText("continueBookTitle", title);
+  setText("inspectorBookTitle", title);
+  setText("inspectorBookGenre", genre);
+  setText("bookCoverTitle", title.toUpperCase());
+  setText("bookCoverGenre", genre.toUpperCase() + " · FICTION");
+  setText("detailTitle", title);
+  setText("detailGenre", genre);
+  const url = novel ? "/editor?id=" + encodeURIComponent(novel.id) : "#library";
+  document.getElementById("continueWritingButton").href = url;
+  document.getElementById("inspectorOpenBook").href = url;
+  document.getElementById("topManuscriptLink").href = url;
+  loadRecentChapters(novel?.id || null);
+}
+
+async function loadRecentChapters(novelId) {
+  recentChapterList.innerHTML = "";
+  if (!novelId) {
+    recentChapterList.innerHTML = '<p class="muted-note">Select a book to see its chapters.</p>';
+    setText("detailChapters", "0"); setText("detailWords", "0");
+    setText("continueChapterTitle", "Your manuscript will appear here.");
+    setText("continueExcerpt", "Create your first chapter and your recent writing will appear here.");
+    return;
+  }
+  const { data, error } = await supabaseClient.from("chapters").select("id,chapter_number,title,content,created_at").eq("novel_id", novelId).order("chapter_number", {ascending: true});
+  if (error) { recentChapterList.textContent = "Unable to load chapters."; return; }
+  const chapters = data || [];
+  setText("detailChapters", chapters.length);
+  const totalWords = chapters.reduce((sum, item) => sum + wordCount(item.content), 0);
+  setText("detailWords", totalWords.toLocaleString());
+  if (!chapters.length) {
+    recentChapterList.innerHTML = '<p class="muted-note">No chapters yet. Open the manuscript to begin.</p>';
+    setText("continueChapterTitle", "Your first chapter is waiting.");
+    setText("continueExcerpt", "Start writing and your latest chapter will be featured here.");
+    return;
+  }
+  const latest = chapters[chapters.length - 1];
+  setText("continueChapterTitle", "Chapter " + latest.chapter_number + " · " + latest.title);
+  setText("continueExcerpt", (latest.content || "Your chapter is ready for the next line.").slice(0, 190));
+  chapters.slice(-4).reverse().forEach(chapter => {
+    const link = document.createElement("a");
+    link.className = "recent-chapter-item";
+    link.href = "/editor?id=" + encodeURIComponent(novelId) + "&chapter=" + encodeURIComponent(chapter.id);
+    const number = document.createElement("span"); number.className = "recent-chapter-number"; number.textContent = String(chapter.chapter_number).padStart(2, "0");
+    const copy = document.createElement("span"); copy.className = "recent-chapter-copy";
+    const strong = document.createElement("strong"); strong.textContent = chapter.title;
+    const small = document.createElement("small"); small.textContent = "Chapter " + chapter.chapter_number;
+    copy.append(strong, small); link.append(number, copy); recentChapterList.appendChild(link);
+  });
+}
+
+async function loadDashboard() {
+  const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError || !session) { window.location.href = "/login"; return; }
+  const email = session.user.email || "Writer";
+  setText("userEmail", email);
+  const initials = email.split("@")[0].slice(0, 1).toUpperCase();
+  setText("userInitials", initials); setText("topbarInitial", initials);
+
+  const { data: novels, error: novelsError } = await supabaseClient.from("novels").select("*").order("created_at", {ascending: false});
+  if (novelsError) { novelList.textContent = novelsError.message; return; }
+  const books = novels || [];
+  setText("novelCount", books.length);
+  const [{ count: chapterTotal }, { count: characterTotal }] = await Promise.all([
+    supabaseClient.from("chapters").select("id", {count:"exact", head:true}),
+    supabaseClient.from("characters").select("id", {count:"exact", head:true})
+  ]);
+  setText("chapterCount", chapterTotal || 0); setText("characterCount", characterTotal || 0);
+
+  novelList.innerHTML = "";
+  if (!books.length) {
+    const empty = document.createElement("div"); empty.className = "empty-library";
+    empty.innerHTML = '<span class="empty-star">✦</span><strong>Your bookshelf is empty</strong><p>Create a book to give your ideas a home.</p>';
+    novelList.appendChild(empty); selectNovel(null); return;
+  }
+  books.forEach((novel, index) => {
+    // The cover selects the book for the preview; the visible Open link
+    // takes the writer straight to that book's actual manuscript.
+    const card = document.createElement("article");
+    card.className = "shelf-book-card";
+    card.dataset.novelId = novel.id;
+
+    const cover = document.createElement("div");
+    cover.className = "shelf-cover shelf-cover-" + (index % 4);
+    cover.setAttribute("role", "button");
+    cover.setAttribute("tabindex", "0");
+    cover.setAttribute("aria-label", "Select " + novel.title);
+
+    const coverMark = document.createElement("span");
+    coverMark.className = "shelf-cover-mark";
+    coverMark.textContent = "✦";
+
+    const coverName = document.createElement("span");
+    coverName.className = "shelf-cover-name";
+    coverName.textContent = novel.title;
+
+    const coverGenre = document.createElement("span");
+    coverGenre.className = "shelf-cover-genre";
+    coverGenre.textContent = novel.genre || "Fiction";
+
+    const openLink = document.createElement("a");
+    openLink.className = "shelf-book-open";
+    openLink.href = "/editor?id=" + encodeURIComponent(novel.id);
+    openLink.textContent = "Open";
+    openLink.setAttribute("aria-label", "Open manuscript for " + novel.title);
+
+    cover.append(coverMark, coverName, coverGenre, openLink);
+
+    const meta = document.createElement("div");
+    meta.className = "shelf-book-meta";
+    const name = document.createElement("strong");
+    name.textContent = novel.title;
+    const genre = document.createElement("small");
+    genre.textContent = novel.genre || "Unclassified";
+    const desc = document.createElement("span");
+    desc.className = "shelf-book-description";
+    desc.textContent = novel.description || "A story waiting to unfold.";
+    meta.append(name, genre, desc);
+
+    const chooseBook = () => {
+      selectNovel(novel);
+      document.querySelectorAll(".shelf-book-card").forEach(item => item.classList.remove("selected"));
+      card.classList.add("selected");
+    };
+    cover.addEventListener("click", event => {
+      if (event.target.closest("a")) return;
+      chooseBook();
+    });
+    cover.addEventListener("keydown", event => {
+      if (event.target.closest("a")) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        chooseBook();
+      }
+    });
+
+    card.append(cover, meta);
+    novelList.appendChild(card);
+  });
+  selectNovel(books[0]);
+  const firstCard = novelList.querySelector(".shelf-book-card"); if (firstCard) firstCard.classList.add("selected");
+}
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) { alert(error.message); return; }
+  window.location.href = "/login";
+});
+document.getElementById("createNovelButton").addEventListener("click", () => {
+  const panel = document.getElementById("createNovelSection"); panel.hidden = false; panel.scrollIntoView({behavior:"smooth", block:"center"});
+});
+document.getElementById("cancelNovelButton").addEventListener("click", () => {
+  document.getElementById("createNovelSection").hidden = true; document.getElementById("novelForm").reset(); setText("novelMessage", "");
+});
+document.getElementById("novelForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+  const button = this.querySelector('button[type="submit"]'); const message = document.getElementById("novelMessage");
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) { window.location.href = "/login"; return; }
+  button.disabled = true; message.textContent = "Creating your book…";
+  try {
+    const { error } = await supabaseClient.from("novels").insert([{user_id:session.user.id,title:document.getElementById("novelTitle").value.trim(),genre:document.getElementById("novelGenre").value,description:document.getElementById("novelDescription").value.trim(),status:"Draft"}]);
+    if (error) throw error;
+    message.textContent = "Your book has been added to the bookshelf."; this.reset();
+    await loadDashboard();
+    setTimeout(() => { document.getElementById("createNovelSection").hidden = true; }, 900);
+  } catch (error) { message.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+function focusLibrary(event) {
+  if (event) event.preventDefault();
+  const library = document.getElementById("library");
+  window.history.replaceState(null, "", "#library");
+  document.querySelectorAll(".rail-link").forEach(link => link.classList.remove("is-active"));
+  document.getElementById("myBooksLink")?.classList.add("is-active");
+  library.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Give keyboard users a clear focus target and visible confirmation.
+  window.setTimeout(() => library.focus({ preventScroll: true }), 350);
+}
+document.getElementById("myBooksLink")?.addEventListener("click", focusLibrary);
+document.getElementById("browseLibraryLink")?.addEventListener("click", focusLibrary);
+
+loadDashboard();
+</script>
+</body>
+</html>

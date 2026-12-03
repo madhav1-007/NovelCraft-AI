@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manuscript | NovelCraft AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="{{ url_for('static', filename='supabase-config.js') }}"></script>
+</head>
+<body class="manuscript-body">
+  <div class="manuscript-app" id="manuscriptApp">
+    <header class="manuscript-topbar">
+      <a class="workspace-brand compact" href="/dashboard"><span class="brand-glyph">✦</span><span>NOVELCRAFT <i>AI</i></span></a>
+      <div class="manuscript-crumb"><a href="/dashboard">Projects</a><span>›</span><strong id="novelTitle">Loading book…</strong><span>›</span><em>Manuscript</em></div>
+      <nav class="manuscript-tabs"><a href="/dashboard">Overview</a><a class="active" href="#manuscript">Manuscript</a><a href="/characters">Cast &amp; World</a><a id="editorAiLink" href="/ai-studio">AI Co-writer</a></nav>
+      <div class="manuscript-top-actions"><span class="top-word-count"><small>WORD COUNT</small><strong id="topWordCount">0</strong></span><button class="top-icon-button" id="focusModeButton" type="button" title="Toggle focus mode">◉</button><a class="top-icon-button" href="/dashboard" title="Workspace">⌂</a></div>
+    </header>
+
+    <div class="manuscript-grid">
+      <aside class="toc-sidebar">
+        <div class="toc-head"><span class="toc-heading-icon">▤</span><strong>Table of contents</strong><span class="toc-count" id="chapterCountLabel">0</span></div>
+        <label class="chapter-search-wrap"><span>⌕</span><input id="chapterSearch" type="search" placeholder="Search chapters…"></label>
+        <div class="toc-subheading"><span>CHAPTERS</span><button id="addChapterButton" type="button" title="New chapter">＋</button></div>
+        <div id="chapterList" class="toc-chapter-list"><p class="toc-empty">Loading chapters…</p></div>
+        <div class="toc-sidebar-bottom"><div class="toc-progress-label"><span>MANUSCRIPT</span><strong id="tocWordCount">0 words</strong></div><div class="progress-track"><span id="wordProgressBar"></span></div><a href="/ai-studio" id="sidebarAiLink" class="ai-mini-card"><span class="ai-mini-icon">✧</span><span><strong>AI writing assistant</strong><small>Need a spark? Write with AI.</small></span><b>→</b></a></div>
+      </aside>
+
+      <main class="manuscript-main" id="manuscript">
+        <div class="manuscript-page-heading">
+          <div><p class="eyebrow-gold">THE MANUSCRIPT</p><span class="chapter-kicker" id="chapterKicker">CHAPTER 01</span></div>
+          <div class="save-state"><span class="save-dot"></span><span id="saveStatus">Ready to write</span><button class="subtle-dots" type="button" aria-label="More manuscript options">···</button></div>
+        </div>
+        <div class="editor-title-row"><input id="chapterTitle" class="manuscript-title-input" type="text" placeholder="Untitled chapter…" aria-label="Chapter title"><button id="saveChapterButton" class="gold-button save-manuscript-button" type="button">Save chapter <span>↗</span></button></div>
+        <div class="format-toolbar" aria-label="Writing tools">
+          <span class="toolbar-group-label">FORMAT</span>
+          <button type="button" data-editor-action="decrease" title="Smaller text">A−</button>
+          <button type="button" data-editor-action="increase" title="Larger text">A＋</button>
+          <span class="toolbar-separator"></span>
+          <button type="button" data-editor-action="quote" title="Quote selected text">“ ”</button>
+          <button type="button" data-editor-action="divider" title="Insert scene break">✦</button>
+          <span class="toolbar-separator"></span>
+          <button type="button" data-editor-action="wide" title="Toggle writing width">↔</button>
+          <span class="toolbar-spacer"></span><span class="toolbar-hint">A quiet space for your next line</span>
+        </div>
+        <section class="manuscript-paper">
+          <textarea id="chapterContent" class="manuscript-textarea" spellcheck="true" placeholder="The story begins…&#10;&#10;Let the first sentence open a door."></textarea>
+        </section>
+        <div class="manuscript-footer"><span><strong id="footerWordCount">0</strong> words</span><span><strong id="footerCharacterCount">0</strong> characters</span><span>Saved to your private library</span><p id="editorMessage" class="manuscript-message" aria-live="polite"></p></div>
+      </main>
+
+      <aside class="book-inspector">
+        <div class="inspector-heading"><span>BOOK PREVIEW</span><button type="button" class="subtle-dots">···</button></div>
+        <div class="inspector-cover-wrap"><div class="inspector-cover" id="editorBookCover"><span class="inspector-cover-star">✦</span><small>A NOVEL</small><strong id="bookCoverTitle">THE LOST<br>KINGDOM</strong><i id="bookCoverGenre">FANTASY</i><span class="cover-author-line">A STORY IN PROGRESS</span></div></div>
+        <div class="inspector-book-name"><strong id="inspectorNovelTitle">Your novel</strong><span id="inspectorNovelGenre">Genre</span></div>
+        <div class="inspector-divider"></div>
+        <div class="book-details-title">Book details <span>✧</span></div>
+        <dl class="book-details-list editor-details"><div><dt>Chapter</dt><dd id="bookChapterCount">0</dd></div><div><dt>Words</dt><dd id="bookWordCount">0</dd></div><div><dt>Current status</dt><dd><span class="status-pill">In progress</span></dd></div></dl>
+        <div class="inspector-divider"></div>
+        <a class="inspector-ai-link" id="inspectorAiLink" href="/ai-studio">✧ Open AI co-writer <span>→</span></a>
+        <section class="editor-cast-section" aria-labelledby="editorCastHeading">
+          <div class="editor-cast-heading"><strong id="editorCastHeading">Story cast</strong><a id="editorManageCast" href="/characters">Manage</a></div>
+          <p class="editor-cast-help">Keep your characters close while drafting.</p>
+          <div id="editorCastList" class="editor-cast-list"><p class="editor-cast-empty">Loading your cast…</p></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const novelId = params.get("id");
+const requestedChapterId = params.get("chapter");
+let currentChapterId = null;
+let currentChapterNumber = null;
+let chapterCache = [];
+let textSize = 19;
+const chapterList = document.getElementById("chapterList");
+const chapterTitle = document.getElementById("chapterTitle");
+const chapterContent = document.getElementById("chapterContent");
+const saveStatus = document.getElementById("saveStatus");
+const editorMessage = document.getElementById("editorMessage");
+function countWords(text) { return (text || "").trim().split(/\s+/).filter(Boolean).length; }
+function updateCounts() {
+  const words = countWords(chapterContent.value); const chars = chapterContent.value.length;
+  ["topWordCount", "tocWordCount", "footerWordCount"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = id === "tocWordCount" ? words.toLocaleString() + " words" : words.toLocaleString(); });
+  document.getElementById("footerCharacterCount").textContent = chars.toLocaleString();
+  document.getElementById("bookWordCount").textContent = words.toLocaleString();
+  const pct = Math.min(100, Math.round(words / 80000 * 100)); document.getElementById("wordProgressBar").style.width = pct + "%";
+}
+function setEditorChapter(chapter) {
+  currentChapterId = chapter.id; currentChapterNumber = chapter.chapter_number;
+  chapterTitle.value = chapter.title || ""; chapterContent.value = chapter.content || "";
+  document.getElementById("chapterKicker").textContent = "CHAPTER " + String(chapter.chapter_number).padStart(2, "0");
+  saveStatus.textContent = "Saved chapter"; editorMessage.textContent = ""; updateCounts(); renderChapterList();
+}
+function renderChapterList(filter = "") {
+  chapterList.innerHTML = "";
+  const visible = chapterCache.filter(ch => (ch.title || "").toLowerCase().includes(filter.toLowerCase()) || String(ch.chapter_number).includes(filter));
+  if (!visible.length) { const empty = document.createElement("p"); empty.className = "toc-empty"; empty.textContent = filter ? "No matching chapters." : "No chapters yet. Create the first one."; chapterList.appendChild(empty); return; }
+  visible.forEach(chapter => {
+    const button = document.createElement("button"); button.type = "button"; button.className = "toc-chapter-button" + (chapter.id === currentChapterId ? " active" : "");
+    const number = document.createElement("span"); number.className = "toc-number"; number.textContent = String(chapter.chapter_number).padStart(2, "0");
+    const title = document.createElement("span"); title.className = "toc-chapter-title"; title.textContent = chapter.title || "Untitled chapter";
+    const mark = document.createElement("span"); mark.className = "toc-chapter-mark"; mark.textContent = "·";
+    button.append(number, title, mark); button.addEventListener("click", () => setEditorChapter(chapter)); chapterList.appendChild(button);
+  });
+}
+async function loadChapters() {
+  const { data, error } = await supabaseClient.from("chapters").select("*").eq("novel_id", novelId).order("chapter_number", {ascending:true});
+  if (error) { chapterList.textContent = error.message; return; }
+  chapterCache = data || []; renderChapterList();
+  document.getElementById("chapterCountLabel").textContent = chapterCache.length;
+  document.getElementById("bookChapterCount").textContent = chapterCache.length;
+  if (chapterCache.length) {
+    const requested = requestedChapterId && chapterCache.find(ch => ch.id === requestedChapterId);
+    setEditorChapter(requested || chapterCache[chapterCache.length - 1]);
+  } else {
+    currentChapterId = null; currentChapterNumber = null; chapterTitle.value = ""; chapterContent.value = "";
+    document.getElementById("chapterKicker").textContent = "NEW CHAPTER"; saveStatus.textContent = "Ready to write"; updateCounts();
+  }
+}
+async function initializeEditor() {
+  const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError || !session) { window.location.href = "/login"; return; }
+  if (!novelId) { editorMessage.textContent = "No book was selected. Return to your library and open a book."; return; }
+  const { data: novel, error } = await supabaseClient.from("novels").select("id,title,genre,description").eq("id", novelId).single();
+  if (error || !novel) { editorMessage.textContent = "Unable to load this book."; return; }
+  document.getElementById("novelTitle").textContent = novel.title;
+  document.getElementById("inspectorNovelTitle").textContent = novel.title;
+  document.getElementById("inspectorNovelGenre").textContent = novel.genre || "Unclassified";
+  document.getElementById("bookCoverTitle").textContent = novel.title.toUpperCase();
+  document.getElementById("bookCoverGenre").textContent = (novel.genre || "FICTION").toUpperCase();
+  const aiUrl = "/ai-studio?novel_id=" + encodeURIComponent(novelId);
+  ["editorAiLink", "sidebarAiLink", "inspectorAiLink"].forEach(id => document.getElementById(id).href = aiUrl);
+  document.getElementById("editorManageCast").href = "/characters?novel_id=" + encodeURIComponent(novelId);
+  await Promise.all([loadChapters(), loadEditorCast()]);
+}
+
+document.getElementById("addChapterButton").addEventListener("click", () => {
+  const nextNumber = chapterCache.length ? Math.max(...chapterCache.map(ch => ch.chapter_number)) + 1 : 1;
+  currentChapterId = null; currentChapterNumber = nextNumber; chapterTitle.value = ""; chapterContent.value = "";
+  document.getElementById("chapterKicker").textContent = "CHAPTER " + String(nextNumber).padStart(2, "0");
+  saveStatus.textContent = "Unsaved chapter"; editorMessage.textContent = "Give this chapter a title, write, then save."; updateCounts(); renderChapterList(); chapterTitle.focus();
+});
+document.getElementById("saveChapterButton").addEventListener("click", async function() {
+  const title = chapterTitle.value.trim(); const content = chapterContent.value;
+  if (!title) { editorMessage.textContent = "Add a title before saving this chapter."; chapterTitle.focus(); return; }
+  if (!currentChapterNumber) { editorMessage.textContent = "Choose a chapter or create a new one first."; return; }
+  const button = this; button.disabled = true; saveStatus.textContent = "Saving…"; editorMessage.textContent = "";
+  try {
+    const chapterData = {novel_id:novelId, chapter_number:currentChapterNumber, title, content};
+    let result;
+    if (currentChapterId) {
+      result = await supabaseClient.from("chapters").update(chapterData).eq("id", currentChapterId).select().single();
+    } else {
+      result = await supabaseClient.from("chapters").insert([chapterData]).select().single();
+    }
+    if (result.error) throw result.error;
+    currentChapterId = result.data.id;
+    saveStatus.textContent = "All changes saved"; editorMessage.textContent = "Your chapter is saved in your library.";
+    await loadChapters();
+    const saved = chapterCache.find(ch => ch.id === currentChapterId); if (saved) setEditorChapter(saved);
+  } catch (error) { saveStatus.textContent = "Save failed"; editorMessage.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+document.getElementById("chapterSearch").addEventListener("input", event => renderChapterList(event.target.value));
+chapterContent.addEventListener("input", () => { saveStatus.textContent = "Unsaved changes"; updateCounts(); });
+chapterTitle.addEventListener("input", () => { saveStatus.textContent = "Unsaved changes"; });
+document.getElementById("focusModeButton").addEventListener("click", () => document.getElementById("manuscriptApp").classList.toggle("focus-mode"));
+document.querySelectorAll("[data-editor-action]").forEach(button => button.addEventListener("click", () => {
+  const action = button.dataset.editorAction;
+  if (action === "increase" || action === "decrease") { textSize = Math.min(26, Math.max(16, textSize + (action === "increase" ? 1 : -1))); chapterContent.style.fontSize = textSize + "px"; }
+  if (action === "wide") document.getElementById("manuscriptApp").classList.toggle("wide-writing");
+  if (action === "divider") { insertAtCursor(chapterContent, "\n\n                         ✦\n\n"); }
+  if (action === "quote") { const start = chapterContent.selectionStart, end = chapterContent.selectionEnd; const selected = chapterContent.value.slice(start, end); if (selected) { chapterContent.setRangeText("“" + selected + "”", start, end, "select"); } else { insertAtCursor(chapterContent, "“”"); chapterContent.selectionStart -= 1; chapterContent.selectionEnd = chapterContent.selectionStart; } chapterContent.focus(); }
+  updateCounts();
+}));
+async function loadEditorCast() {
+  const list = document.getElementById("editorCastList");
+  const { data, error } = await supabaseClient.from("characters").select("id,name,role,personality,background,novel_id").eq("novel_id", novelId).order("created_at", {ascending:true});
+  list.innerHTML = "";
+  if (error) { const note = document.createElement("p"); note.className = "editor-cast-empty"; note.textContent = "Could not load cast: " + error.message; list.appendChild(note); return; }
+  if (!data || !data.length) {
+    const note = document.createElement("p"); note.className = "editor-cast-empty"; note.textContent = "No characters yet. Add people in Character Forge to use them here and in AI writing.";
+    const link = document.createElement("a"); link.href = "/characters?novel_id=" + encodeURIComponent(novelId); link.textContent = "Create characters ↗";
+    list.append(note, link); return;
+  }
+  data.forEach(character => {
+    const item = document.createElement("article"); item.className = "editor-cast-item";
+    const heading = document.createElement("div"); heading.className = "editor-cast-item-heading";
+    const name = document.createElement("strong"); name.textContent = character.name;
+    const role = document.createElement("span"); role.textContent = character.role || "Character";
+    heading.append(name, role);
+    const personality = document.createElement("p"); personality.textContent = (character.personality || "No personality notes yet.").slice(0, 105);
+    const actions = document.createElement("div"); actions.className = "editor-cast-actions";
+    const insert = document.createElement("button"); insert.type = "button"; insert.textContent = "Insert name";
+    insert.addEventListener("click", () => { insertAtCursor(chapterContent, character.name); saveStatus.textContent = "Unsaved changes"; editorMessage.textContent = character.name + " inserted at the cursor."; });
+    const useAI = document.createElement("a"); useAI.href = "/ai-studio?novel_id=" + encodeURIComponent(novelId) + "&character_id=" + encodeURIComponent(character.id); useAI.textContent = "Use in AI ↗";
+    actions.append(insert, useAI); item.append(heading, personality, actions); list.appendChild(item);
+  });
+}
+function insertAtCursor(element, text) { const start = element.selectionStart, end = element.selectionEnd; element.setRangeText(text, start, end, "end"); element.focus(); element.dispatchEvent(new Event("input")); }
+initializeEditor();
+</script>
+</body>
+</html>
