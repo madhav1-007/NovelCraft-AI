@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="{{ url_for('static', filename='supabase-config.js') }}"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | NovelCraft AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <section class="auth-page">
+        <div class="auth-card">
+
+            <a href="/" class="auth-logo">✦ NOVELCRAFT AI</a>
+
+            <p class="auth-eyebrow">YOUR STORY STARTS HERE</p>
+
+            <h1>Create Your Account</h1>
+            <p class="auth-description">
+                Enter your creative universe and bring your stories to life.
+            </p>
+
+            <form id="signupForm">
+
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Choose a username" required>
+
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="Enter your email" required>
+
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Create a password" minlength="8" required>
+
+                <button type="submit" class="auth-submit">
+                    CREATE ACCOUNT ✦
+                </button>
+
+                <p id="message" class="auth-message"></p>
+
+            </form>
+
+            <p class="auth-switch">
+                Already have an account?
+                <a href="/login">Login</a>
+            </p>
+
+        </div>
+    </section>
+
+<script>
+const signupForm = document.getElementById("signupForm");
+const message = document.getElementById("message");
+
+signupForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const username = document.getElementById("username").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const button = signupForm.querySelector("button");
+
+    message.textContent = "Creating your account...";
+    button.disabled = true;
+
+    try {
+        const { data, error } = await supabaseClient.auth.signUp({
+            email: email,
+            password: password,
+            options: {
+                data: {
+                    username: username
+                }
+            }
+        });
+
+        if (error) {
+            throw error;
+        }
+
+        message.textContent =
+            "Registration successful! Check your email if confirmation is required.";
+
+        signupForm.reset();
+
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Character Forge | NovelCraft AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="{{ url_for('static', filename='supabase-config.js') }}"></script>
+</head>
+<body class="character-forge-page">
+  <header class="forge-header">
+    <div>
+      <a class="forge-brand" href="/dashboard">NovelCraft AI</a>
+      <p class="forge-eyebrow">BUILD THE PEOPLE WHO LIVE IN YOUR STORY.</p>
+      <h1>Character Forge</h1>
+      <p class="forge-subtitle">Create the heroes, villains and unforgettable people in your world.</p>
+    </div>
+    <nav class="forge-nav" aria-label="Workspace navigation">
+      <a href="/dashboard">Dashboard</a><a class="active" href="/characters">Characters</a><a href="/ai-studio">AI Studio</a><a href="/ai-history">History</a>
+    </nav>
+  </header>
+
+  <main class="forge-layout">
+    <section class="forge-form-card" aria-labelledby="newCharacterTitle">
+      <div class="forge-card-heading"><div><span class="forge-mini-label">ADD TO YOUR CAST</span><h2 id="newCharacterTitle">New character</h2></div><span class="forge-spark">✦</span></div>
+      <form id="characterForm">
+        <label for="novelSelect">Book</label>
+        <select id="novelSelect" required><option value="">Loading your books…</option></select>
+        <label for="characterName">Name</label>
+        <input type="text" id="characterName" maxlength="80" placeholder="Character name" required>
+        <label for="characterRole">Role</label>
+        <select id="characterRole" required><option value="">Choose a role</option><option value="Protagonist">Protagonist</option><option value="Antagonist">Antagonist</option><option value="Supporting Character">Supporting Character</option><option value="Mentor">Mentor</option><option value="Other">Other</option></select>
+        <label for="characterPersonality">Personality</label>
+        <textarea id="characterPersonality" rows="3" maxlength="1500" placeholder="What are they like?" required></textarea>
+        <label for="characterBackground">Background</label>
+        <textarea id="characterBackground" rows="3" maxlength="3000" placeholder="Where did they come from? What shaped them?"></textarea>
+        <button class="forge-save-button" type="submit">Save character <span>✦</span></button>
+        <p id="characterMessage" class="forge-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="forge-cast-section" aria-labelledby="yourCastTitle">
+      <div class="forge-cast-heading">
+        <div><span class="forge-mini-label">YOUR STORY PEOPLE</span><h2 id="yourCastTitle">Your cast <span id="characterCountLabel">0</span></h2></div>
+        <input id="characterSearch" type="search" placeholder="Search characters…" aria-label="Search characters">
+      </div>
+      <div id="characterList" class="forge-character-grid"><div class="forge-empty">Loading your characters…</div></div>
+    </section>
+  </main>
+
+<script>
+const novelSelect = document.getElementById("novelSelect");
+const characterForm = document.getElementById("characterForm");
+const characterList = document.getElementById("characterList");
+const characterMessage = document.getElementById("characterMessage");
+let characters = [];
+const cardPalettes = [
+  ["#3ddc97", "#ffc21a"], ["#a9a0ff", "#3ddc97"], ["#3ddc97", "#ffc21a"], ["#ff8fc7", "#ffc21a"], ["#2a1bd1", "#ff8fc7"]
+];
+function makeEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function shortText(value, limit=110) {
+  const text = (value || "").trim();
+  return text.length > limit ? text.slice(0, limit).trimEnd() + "…" : text;
+}
+async function initializeCharacters() {
+  const { data: { session }, error } = await supabaseClient.auth.getSession();
+  if (error || !session) { window.location.href = "/login"; return; }
+  await loadNovels();
+  await loadCharacters();
+}
+async function loadNovels() {
+  const { data, error } = await supabaseClient.from("novels").select("id,title").order("created_at", {ascending:false});
+  if (error) { novelSelect.innerHTML = '<option value="">Unable to load books</option>'; characterMessage.textContent = error.message; return; }
+  novelSelect.innerHTML = '<option value="">Select a book</option>';
+  (data || []).forEach(novel => {
+    const option = document.createElement("option"); option.value = novel.id; option.textContent = novel.title; novelSelect.appendChild(option);
+  });
+  const requestedNovel = new URLSearchParams(location.search).get("novel_id");
+  if (requestedNovel && (data || []).some(novel => novel.id === requestedNovel)) novelSelect.value = requestedNovel;
+  if (!data || !data.length) characterMessage.textContent = "Create a book on your Dashboard before adding characters.";
+}
+function renderCharacterCards(filter="") {
+  characterList.innerHTML = "";
+  const needle = filter.trim().toLowerCase();
+  const visible = characters.filter(ch => [ch.name, ch.role, ch.personality, ch.novels?.title].some(v => (v || "").toLowerCase().includes(needle)));
+  if (!visible.length) {
+    const empty = makeEl("div", "forge-empty");
+    empty.append(makeEl("strong", "", needle ? "No characters match your search." : "Your cast is waiting."), makeEl("p", "", needle ? "Try another name or role." : "Create your first character using the form."));
+    characterList.appendChild(empty); return;
+  }
+  visible.forEach(character => {
+    const index = characters.findIndex(ch => ch.id === character.id);
+    const [base, accent] = cardPalettes[index % cardPalettes.length];
+    const card = makeEl("article", "forge-character-card");
+    const portrait = makeEl("div", "forge-character-art");
+    portrait.style.setProperty("--card-base", base);
+    portrait.style.setProperty("--card-accent", accent);
+    portrait.appendChild(makeEl("span", "forge-character-initial", (character.name || "?").slice(0,1).toUpperCase()));
+    const copy = makeEl("div", "forge-character-copy");
+    copy.append(makeEl("span", "forge-character-role", character.role || "Character"), makeEl("h3", "", character.name || "Unnamed character"), makeEl("p", "forge-character-personality", shortText(character.personality) || "No personality notes yet."), makeEl("small", "forge-character-book", character.novels?.title || "Book"));
+    const actions = makeEl("div", "forge-character-actions");
+    const edit = makeEl("button", "forge-edit-button", "Edit"); edit.type = "button"; edit.addEventListener("click", () => editCharacter(character));
+    const remove = makeEl("button", "forge-delete-button", "Delete"); remove.type = "button"; remove.addEventListener("click", () => deleteCharacter(character));
+    const write = makeEl("a", "forge-write-button", "Write with AI ↗");
+    write.href = "/ai-studio?novel_id=" + encodeURIComponent(character.novel_id) + "&character_id=" + encodeURIComponent(character.id);
+    actions.append(edit, remove, write); copy.appendChild(actions); card.append(portrait, copy); characterList.appendChild(card);
+  });
+}
+async function loadCharacters() {
+  const { data, error } = await supabaseClient.from("characters").select("*, novels(title)").order("created_at", {ascending:false});
+  if (error) { characterList.textContent = error.message; return; }
+  characters = data || [];
+  document.getElementById("characterCountLabel").textContent = characters.length;
+  renderCharacterCards(document.getElementById("characterSearch").value);
+}
+async function editCharacter(character) {
+  const name = prompt("Character name:", character.name || ""); if (name === null) return;
+  const role = prompt("Character role:", character.role || ""); if (role === null) return;
+  const personality = prompt("Personality:", character.personality || ""); if (personality === null) return;
+  const background = prompt("Background:", character.background || ""); if (background === null) return;
+  if (!name.trim() || !role.trim() || !personality.trim()) { characterMessage.textContent = "Name, role and personality are required."; return; }
+  const { error } = await supabaseClient.from("characters").update({name:name.trim(), role:role.trim(), personality:personality.trim(), background:background.trim()}).eq("id", character.id);
+  if (error) { characterMessage.textContent = error.message; return; }
+  characterMessage.textContent = "Character updated successfully."; await loadCharacters();
+}
+async function deleteCharacter(character) {
+  if (!confirm("Delete " + character.name + " from your cast?")) return;
+  const { error } = await supabaseClient.from("characters").delete().eq("id", character.id);
+  if (error) { characterMessage.textContent = error.message; return; }
+  characterMessage.textContent = "Character deleted."; await loadCharacters();
+}
+document.getElementById("characterSearch").addEventListener("input", event => renderCharacterCards(event.target.value));
+characterForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = characterForm.querySelector('button[type="submit"]');
+  button.disabled = true; characterMessage.textContent = "Saving character…";
+  try {
+    const payload = {
+      novel_id: novelSelect.value,
+      name: document.getElementById("characterName").value.trim(),
+      role: document.getElementById("characterRole").value,
+      personality: document.getElementById("characterPersonality").value.trim(),
+      background: document.getElementById("characterBackground").value.trim()
+    };
+    if (!payload.novel_id) throw new Error("Choose a book for this character.");
+    if (!payload.name || !payload.role || !payload.personality) throw new Error("Complete the name, role and personality fields.");
+    const { error } = await supabaseClient.from("characters").insert([payload]);
+    if (error) throw error;
+    characterMessage.textContent = "Character saved to your cast.";
+    characterForm.reset();
+    await loadCharacters();
+  } catch (error) { characterMessage.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+initializeCharacters();
+</script>
+</body>
+</html>

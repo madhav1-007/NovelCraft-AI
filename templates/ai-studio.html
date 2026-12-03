@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Story Studio | NovelCraft AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="{{ url_for('static', filename='supabase-config.js') }}"></script>
+</head>
+<body class="ai-studio-page">
+  <main class="ai-studio-shell">
+    <header class="ai-studio-hero">
+      <a class="ai-studio-brand" href="/dashboard">NovelCraft AI</a>
+      <div class="ai-studio-links"><a href="/dashboard">Dashboard</a><a href="/characters">Characters</a><a href="/ai-history">History</a></div>
+      <p class="ai-studio-eyebrow">YOUR CREATIVE CO-WRITER</p>
+      <h1>AI Story Studio</h1>
+      <p>Ask for ideas, scenes and dialogue. Shape the draft into your own voice.</p>
+    </header>
+
+    <section class="ai-studio-panel">
+      <form id="aiForm" class="ai-studio-form">
+        <div class="ai-studio-form-row">
+          <label for="novelSelect">Book context</label>
+          <select id="novelSelect"><option value="">No book selected</option></select>
+          <label for="actionType">Writing tool</label>
+          <select id="actionType"><option value="synopsis">Novel synopsis</option><option value="chapter">Chapter draft</option><option value="scene">Story scene</option><option value="character">Character concept</option><option value="rewrite">Rewrite / improve text</option></select>
+        </div>
+        <section class="ai-cast-panel" id="aiCastPanel" hidden aria-labelledby="aiCastHeading">
+          <div class="ai-cast-heading">
+            <div><span class="ai-cast-kicker">CHARACTER FORGE CONNECTION</span><h2 id="aiCastHeading">Use your story cast</h2><p>Select up to five characters. Their saved details guide the generated scene or chapter.</p></div>
+            <a id="manageCastLink" href="/characters">Manage cast ↗</a>
+          </div>
+          <div class="ai-cast-tools"><span id="aiCastCount">0 characters selected</span><div><button id="selectAllCast" type="button">Select all</button><button id="clearCast" type="button">Clear</button></div></div>
+          <div id="aiCharacterList" class="ai-character-list"><p class="ai-cast-empty">Loading characters…</p></div>
+        </section>
+        <label for="prompt">What do you need?</label>
+        <textarea id="prompt" rows="4" maxlength="12000" required placeholder="Write an opening line for a fantasy novel…"></textarea>
+        <div class="ai-studio-action-row"><span>Describe the mood, setting or direction you have in mind.</span><button id="generateButton" class="ai-studio-generate" type="submit">Generate <span>✦</span></button></div>
+      </form>
+      <p id="aiMessage" class="ai-studio-message" aria-live="polite"></p>
+      <div class="ai-studio-result-heading"><h2>Your draft</h2><a id="assistantManuscriptLink" href="/dashboard">Open manuscript ↗</a></div>
+      <div id="chatMessages" class="ai-studio-output" aria-live="polite">
+        <div class="ai-studio-placeholder">Your generated story draft will appear here.</div>
+      </div>
+      <div class="ai-studio-footer"><span>AI output is a starting point. Your story remains yours.</span><a href="/ai-history">View saved generations →</a></div>
+    </section>
+  </main>
+<script>
+const form = document.getElementById("aiForm");
+const message = document.getElementById("aiMessage");
+const chatMessages = document.getElementById("chatMessages");
+const aiCastPanel = document.getElementById("aiCastPanel");
+const aiCharacterList = document.getElementById("aiCharacterList");
+const aiCastCount = document.getElementById("aiCastCount");
+let storyCharacters = [];
+let currentSession = null;
+function addChatMessage(kind, label, text) {
+  const article = document.createElement("article"); article.className = "chat-message " + kind;
+  const avatar = document.createElement("span"); avatar.className = "message-avatar"; avatar.textContent = kind === "user-message" ? "YOU" : "✦";
+  const bubble = document.createElement("div"); bubble.className = "message-bubble";
+  const heading = document.createElement("div"); heading.className = "message-author"; heading.textContent = label;
+  const body = document.createElement("div"); body.className = "message-body"; body.textContent = text;
+  bubble.append(heading, body); article.append(avatar, bubble); chatMessages.appendChild(article); chatMessages.scrollTop = chatMessages.scrollHeight; return {article, body};
+}
+function selectedStoryCharacters() {
+  const checked = new Set(Array.from(aiCharacterList.querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value));
+  return storyCharacters.filter(character => checked.has(character.id));
+}
+function updateCastCount() {
+  const count = selectedStoryCharacters().length;
+  aiCastCount.textContent = count + "/5 characters selected";
+}
+function renderStoryCharacters(preferredCharacterId = null) {
+  aiCharacterList.innerHTML = "";
+  if (!storyCharacters.length) {
+    const empty = document.createElement("div"); empty.className = "ai-cast-empty";
+    const copy = document.createElement("p"); copy.textContent = "This book has no saved characters yet. Create them in Character Forge and they will appear here.";
+    const link = document.createElement("a"); link.href = "/characters"; link.textContent = "Open Character Forge ↗";
+    empty.append(copy, link); aiCharacterList.appendChild(empty); updateCastCount(); return;
+  }
+  const hasPreferred = preferredCharacterId && storyCharacters.some(character => character.id === preferredCharacterId);
+  storyCharacters.forEach((character, index) => {
+    const label = document.createElement("label"); label.className = "ai-character-option";
+    const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.value = character.id;
+    checkbox.checked = hasPreferred ? character.id === preferredCharacterId : index < 5;
+    const details = document.createElement("span"); details.className = "ai-character-option-copy";
+    const name = document.createElement("strong"); name.textContent = character.name || "Unnamed character";
+    const role = document.createElement("small"); role.textContent = character.role || "Character";
+    const personality = document.createElement("span"); personality.textContent = (character.personality || "No personality notes yet.").slice(0, 150);
+    details.append(name, role, personality); label.append(checkbox, details); aiCharacterList.appendChild(label);
+  });
+  aiCharacterList.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener("change", () => {
+    if (selectedStoryCharacters().length > 5) {
+      input.checked = false;
+      message.textContent = "Choose up to five characters for one generation.";
+    }
+    updateCastCount();
+  }));
+  updateCastCount();
+}
+async function loadStoryCharacters(novelId, preferredCharacterId = null) {
+  aiCastPanel.hidden = !novelId;
+  storyCharacters = [];
+  aiCharacterList.innerHTML = '<p class="ai-cast-empty">Loading characters…</p>';
+  updateCastCount();
+  if (!novelId) return;
+  const { data, error } = await supabaseClient.from("characters").select("id,novel_id,name,role,personality,background").eq("novel_id", novelId).order("created_at", {ascending:true});
+  if (error) {
+    aiCharacterList.textContent = "Unable to load this book’s characters: " + error.message;
+    return;
+  }
+  storyCharacters = data || [];
+  renderStoryCharacters(preferredCharacterId);
+}
+async function initAIPage() {
+  const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+  if (sessionError || !session) { location.href = "/login"; return; }
+  currentSession = session;
+  const { data, error } = await supabaseClient.from("novels").select("id,title").order("created_at", {ascending:false});
+  if (error) { message.textContent = error.message; return; }
+  const select = document.getElementById("novelSelect");
+  (data || []).forEach(novel => { const option = document.createElement("option"); option.value = novel.id; option.textContent = novel.title; select.appendChild(option); });
+  const params = new URLSearchParams(location.search);
+  const requestedNovel = params.get("novel_id");
+  const requestedCharacter = params.get("character_id");
+  if (requestedNovel && (data || []).some(n => n.id === requestedNovel)) select.value = requestedNovel;
+  if (select.value) {
+    document.getElementById("assistantManuscriptLink").href = "/editor?id=" + encodeURIComponent(select.value);
+    document.getElementById("manageCastLink").href = "/characters?novel_id=" + encodeURIComponent(select.value);
+    await loadStoryCharacters(select.value, requestedCharacter);
+  }
+}
+document.getElementById("novelSelect").addEventListener("change", async event => {
+  const novelId = event.target.value;
+  document.getElementById("assistantManuscriptLink").href = novelId ? "/editor?id=" + encodeURIComponent(novelId) : "/dashboard";
+  document.getElementById("manageCastLink").href = novelId ? "/characters?novel_id=" + encodeURIComponent(novelId) : "/characters";
+  await loadStoryCharacters(novelId);
+});
+document.getElementById("selectAllCast").addEventListener("click", () => {
+  aiCharacterList.querySelectorAll('input[type="checkbox"]').forEach((input, index) => input.checked = index < 5);
+  updateCastCount();
+});
+document.getElementById("clearCast").addEventListener("click", () => {
+  aiCharacterList.querySelectorAll('input[type="checkbox"]').forEach(input => input.checked = false); updateCastCount();
+});
+document.querySelectorAll(".prompt-starter").forEach(button => button.addEventListener("click", () => {
+  const prompt = document.getElementById("prompt"); prompt.value = button.dataset.prompt; prompt.focus(); prompt.scrollIntoView({behavior:"smooth", block:"center"});
+}));
+document.getElementById("prompt").addEventListener("input", function() { this.style.height = "auto"; this.style.height = Math.min(this.scrollHeight, 260) + "px"; });
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) { location.href = "/login"; return; }
+  const userPrompt = document.getElementById("prompt").value.trim();
+  if (!userPrompt) return;
+  const actionType = document.getElementById("actionType").value;
+  const actionLabel = document.getElementById("actionType").selectedOptions[0].textContent;
+  const novelSelect = document.getElementById("novelSelect");
+  const novelId = novelSelect.value || null;
+  const novelTitle = novelSelect.selectedOptions[0]?.textContent || "Unspecified book";
+  const selectedCharacters = selectedStoryCharacters().slice(0, 5);
+  const characterContext = selectedCharacters.length ? selectedCharacters.map(character => {
+    return `Name: ${character.name}
+Role: ${character.role || "Character"}
+Personality: ${(character.personality || "Not specified").slice(0, 300)}
+Background: ${(character.background || "Not specified").slice(0, 300)}`;
+  }).join("\n\n---\n\n") : "No saved characters were selected. Do not invent established character facts.";
+  const generationPrompt = [
+    "You are the writing partner for the user's existing novel. Follow the selected book and character canon below.",
+    `BOOK: ${novelTitle}`,
+    selectedCharacters.length ? `SELECTED CHARACTER CANON (${selectedCharacters.length} selected):
+${characterContext}` : "CHARACTER CANON: No saved characters selected.",
+    "CHARACTER CONSISTENCY RULE: Keep the selected characters' names, roles, personalities and backstories consistent. Let their established traits shape their dialogue, decisions and relationships. Do not silently change canon. If a requested scene conflicts with the supplied details, preserve the canon and work around the conflict.",
+    `WRITING TASK: ${actionLabel}`,
+    `USER REQUEST:
+${userPrompt}`
+  ].join("\n\n");
+  if (generationPrompt.length > 12000) {
+    message.textContent = "Your request plus character context is too long. Shorten the prompt or select fewer characters.";
+    return;
+  }
+  if (chatMessages.querySelector(".ai-studio-placeholder")) chatMessages.innerHTML = "";
+  addChatMessage("user-message", "YOU · " + actionLabel.toUpperCase(), userPrompt);
+  const pending = addChatMessage("assistant-message", "NOVELCRAFT CO-WRITER", "Thinking through your idea…");
+  const button = document.getElementById("generateButton"); button.disabled = true; message.textContent = "The co-writer is shaping a response…";
+  try {
+    const response = await fetch("/api/ai/generate", {method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer " + session.access_token}, body:JSON.stringify({prompt:generationPrompt, action_type:actionType, novel_id:novelId})});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "AI generation failed.");
+    pending.body.textContent = data.generated_text;
+    const meta = document.createElement("div"); meta.className = "message-meta";
+    meta.textContent = "Generated with " + data.model + (selectedCharacters.length ? " · Used " + selectedCharacters.length + " saved character" + (selectedCharacters.length === 1 ? "" : "s") : " · No saved character context") + (data.history_saved ? " · Saved to AI History" : "");
+    pending.article.querySelector(".message-bubble").appendChild(meta);
+    const copy = document.createElement("button"); copy.type = "button"; copy.className = "copy-message-button"; copy.textContent = "Copy response"; copy.addEventListener("click", async () => { await navigator.clipboard.writeText(data.generated_text); message.textContent = "Response copied."; }); pending.article.querySelector(".message-bubble").appendChild(copy);
+    const open = document.createElement("a"); open.className = "copy-message-button"; open.href = novelId ? "/editor?id=" + encodeURIComponent(novelId) : "/dashboard"; open.textContent = "Open manuscript"; pending.article.querySelector(".message-bubble").appendChild(open);
+    message.textContent = data.history_saved ? "Response generated with your selected story cast and saved to AI History." : "Response generated with your selected story cast.";
+  } catch (error) { pending.body.textContent = "The request could not be completed. " + error.message; message.textContent = error.message; }
+  finally { button.disabled = false; chatMessages.scrollTop = chatMessages.scrollHeight; }
+});
+initAIPage();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+NOVELCRAFT AI — UI / NAVIGATION FIX
+
+This build fixes the two issues shown in the supplied screenshots:
+
+1. AI History now has a proper two-column workspace layout:
+   - Fixed-width cobalt sidebar on desktop
+   - Stacked, responsive navigation on smaller screens
+   - Properly spaced history heading and readable history cards
+   - Long generated drafts are contained in scrollable panels
+
+2. Dashboard navigation and book actions:
+   - My Books scrolls to and focuses the Bookshelf section.
+   - Browse library scrolls to the Bookshelf and activates My Books.
+   - Clicking a book cover selects it for the dashboard preview.
+   - The Open link on each book cover now navigates to /editor?id=<book-id>.
+
+Supabase and authentication/database logic have not been replaced by static demo data.
+Use the existing START_HERE.txt and README.md for setup.

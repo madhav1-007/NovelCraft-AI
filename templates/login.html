@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | NovelCraft AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="{{ url_for('static', filename='supabase-config.js') }}"></script>
+</head>
+
+<body>
+
+    <section class="auth-page">
+        <div class="auth-card">
+
+            <a href="/" class="auth-logo">
+                ✦ NOVELCRAFT AI
+            </a>
+
+            <p class="auth-eyebrow">WELCOME BACK, STORYTELLER</p>
+
+            <h1>Welcome Back</h1>
+
+            <p class="auth-description">
+                Continue your journey and bring your stories to life.
+            </p>
+
+            <form id="loginForm">
+
+                <label for="email">Email Address</label>
+                <input
+                    type="email"
+                    id="email"
+                    placeholder="Enter your email"
+                    required
+                >
+
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Enter your password"
+                    required
+                >
+                <p class="auth-switch">
+                    <a href="#" id="forgotPassword">Forgot Password?</a>
+                </p>
+                <button type="submit" class="auth-submit">
+                    LOGIN ✦
+                </button>
+
+                <p id="message" class="auth-message"></p>
+
+            </form>
+
+            <p class="auth-switch">
+                Don't have an account?
+                <a href="/signup">Create Account</a>
+            </p>
+
+        </div>
+    </section>
+
+    <script>
+        const loginForm = document.getElementById("loginForm");
+        const message = document.getElementById("message");
+
+        loginForm.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+
+            const button = loginForm.querySelector("button");
+
+            message.textContent = "Signing in...";
+            button.disabled = true;
+
+            try {
+
+                const { data, error } =
+                    await supabaseClient.auth.signInWithPassword({
+                        email: email,
+                        password: password
+                    });
+
+                if (error) {
+                    throw error;
+                }
+
+                message.textContent = "Login successful!";
+
+                window.location.href = "/dashboard";
+
+            } catch (error) {
+
+                message.textContent = error.message;
+
+            } finally {
+
+                button.disabled = false;
+
+            }
+
+        });
+        const forgotPassword = document.getElementById("forgotPassword");
+
+forgotPassword.addEventListener("click", async function(event) {
+
+    event.preventDefault();
+
+    const email = document.getElementById("email").value.trim();
+
+    if (!email) {
+        message.textContent = "Please enter your email address first.";
+        return;
+    }
+
+    message.textContent = "Sending password reset email...";
+
+    try {
+
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(
+            email,
+            {
+                redirectTo: "http://127.0.0.1:5000/reset-password"
+            }
+        );
+
+        if (error) {
+            throw error;
+        }
+
+        message.textContent =
+            "Password reset link sent! Please check your email.";
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    }
+
+});
+    </script>
+
+</body>
+</html>
