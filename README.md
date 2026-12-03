@@ -197,15 +197,26 @@ Do not commit `.env`. Do not publish Gemini credentials or Supabase secret/servi
 
 ## Application Screenshots
 
-Add screenshots of the running pages here before your final capstone submission. Suggested screenshots:
+### Home Page
+![Home Page](screenshots/01-home.png)
 
-1. Landing page
-2. Signup and login
-3. Dashboard with books loaded from Supabase
-4. Writing desk with a saved chapter
-5. Character Forge with saved character cards
-6. AI Story Studio showing a generated response
-7. AI History with a saved generation
+### Login Page
+![Login](screenshots/02-login.png)
+
+### Dashboard
+![Dashboard](screenshots/03-dashboard.png)
+
+### Writing Desk
+![Writing Desk](screenshots/04-writing-desk.png)
+
+### Character Forge
+![Character Forge](screenshots/05-character-forge.png)
+
+### AI Story Studio
+![AI Studio](screenshots/06-ai-studio.png)
+
+### AI History
+![AI History](screenshots/07-ai-history.png)
 
 The ZIP includes decorative book/character image assets in `static/images/`; capture screenshots from the running application rather than using only design mockups.
 
